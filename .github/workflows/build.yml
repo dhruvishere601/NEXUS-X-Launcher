@@ -1,0 +1,46 @@
+
+name: NEXUS X APK Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extract project
+        run: |
+          mkdir -p _src
+          unzip -o *.zip -d _src
+
+      - name: Build APK
+        run: |
+          cd _src
+          GRADLE=$(find . -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLE" ]; then
+            echo "Gradle wrapper not found"
+            exit 1
+          fi
+          cd "$(dirname "$GRADLE")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-X-APK
+          path: _src/**/build/outputs/apk/debug/*.apk
+concurrency: 
